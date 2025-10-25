@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PsyScho Hub — Mental Health Support</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #fbe8ed, #f7f5eb);
+      color: #000;
+    }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 25px;
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .nav-links a {
+      margin: 0 10px;
+      text-decoration: none;
+      color: #000;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover {
+      color: #f57c8a;
+    }
+    main {
+      padding: 20px;
+      max-width: 800px;
+      margin: auto;
+    }
+    .panel {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      padding: 20px;
+      margin-top: 20px;
+    }
+    h2 {
+      margin-top: 0;
+    }
+    .chatBox {
+      height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafafa;
+      margin-bottom: 10px;
+    }
+    .msg {
+      padding: 10px;
+      margin: 6px 0;
+      border-radius: 10px;
+      max-width: 80%;
+    }
+    .msg.user {
+      background: #fbe8ed;
+      align-self: flex-end;
+      text-align: right;
+      margin-left: auto;
+    }
+    .msg.bot {
+      background: #f7f5eb;
+    }
+    .inputRow {
+      display: flex;
+      gap: 10px;
+    }
+    .inputRow input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #f57c8a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #e56b7a;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 14px;
+      color: #555;
+    }
+    .formRow {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    select {
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    .post {
+      background: #fefefe;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    .like {
+      color: #f57c8a;
+      cursor: pointer;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="brand">🧠 PsyScho Hub</div>
+    <div class="nav-links">
+      <a href="#" onclick="showTab('ai')">AI Chat</a>
+      <a href="#" onclick="showTab('emotions')">Emotions</a>
+      <a href="#" onclick="showTab('community')">Community</a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- AI Chat -->
+    <div id="ai" class="panel">
+      <h2>Chat với AI (Demo)</h2>
+      <div class="chatBox" id="chatBox"></div>
+      <div class="inputRow">
+        <input id="chatInput" placeholder="Nhập suy nghĩ của bạn..." />
+        <button onclick="sendMessage()">Gửi</button>
+      </div>
+    </div>
+
+    <!-- Emotions -->
+    <div id="emotions" class="panel hidden">
+      <h2>Theo dõi cảm xúc</h2>
+      <div class="formRow">
+        <select id="emotion1"></select>
+        <select id="emotion2"></select>
+        <button onclick="saveEmotions()">Lưu cảm xúc</button>
+      </div>
+      <canvas id="moodChart" height="200"></canvas>
+    </div>
+
+    <!-- Community -->
+    <div id="community" class="panel hidden">
+      <h2>Cộng đồng chia sẻ</h2>
+      <input id="nickname" placeholder="Tên (hoặc Ẩn danh)" style="margin-bottom:8px;width:100%;padding:8px;border-radius:8px;border:1px solid #ccc;">
+      <textarea id="postText" placeholder="Chia sẻ cảm xúc hoặc câu chuyện của bạn..." style="width:100%;height:80px;padding:8px;border-radius:8px;border:1px solid #ccc;"></textarea>
+      <button onclick="addPost()">Đăng bài</button>
+      <div id="postList"></div>
+    </div>
+  </main>
+
+  <footer>
+    PsyScho Hub © 2025 — Không thay thế tư vấn y tế.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    function showTab(tab) {
+      ['ai', 'emotions', 'community'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(tab).classList.remove('hidden');
+    }
+
+    // AI Chat
+    const chatBox = document.getElementById('chatBox');
+    const chatInput = document.getElementById('chatInput');
+    let chatHistory = [
+      { role: 'bot', text: 'Xin chào — mình là người bạn đồng hành tại PsyScho Hub. Bạn muốn chia sẻ gì hôm nay?' }
+    ];
+    renderChat();
+
+    function renderChat() {
+      chatBox.innerHTML = '';
+      chatHistory.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'msg ' + m.role;
+        div.innerText = m.text;
+        chatBox.appendChild(div);
+      });
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+      chatHistory.push({ role: 'user', text });
+      chatInput.value = '';
+      renderChat();
+      setTimeout(() => {
+        const reply = getAIResponse(text);
+        chatHistory.push({ role: 'bot', text: reply });
+        renderChat();
+      }, 800);
+    }
+
+    function getAIResponse(msg) {
+      const responses = [
+        "Mình hiểu cảm giác đó, bạn có thể kể thêm một chút không?",
+        "Đôi khi việc nói ra thôi cũng giúp nhẹ lòng hơn đấy 🌿",
+        "Nghe như bạn đang trải qua điều gì đó khó khăn, nhưng mình tin bạn đủ mạnh mẽ để vượt qua.",
+        "Thật tuyệt khi bạn chia sẻ điều này — cảm ơn bạn đã tin tưởng."
+      ];
+      return responses[Math.floor(Math.random() * responses.length)];
+    }
+
+    // Emotion Tracker
+    const emotions = ['Vui vẻ','Hào hứng','Buồn','Tức giận','Sợ hãi','Chán nản','Thất vọng'];
+    const e1 = document.getElementById('emotion1');
+    const e2 = document.getElementById('emotion2');
+    emotions.forEach(e => {
+      e1.innerHTML += `<option>${e}</option>`;
+      e2.innerHTML += `<option>${e}</option>`;
+    });
+
+    function score(e) {
+      if (['Vui vẻ','Hào hứng'].includes(e)) return 5;
+      if (['Buồn','Thất vọng'].includes(e)) return 1;
+      if (['Tức giận','Chán nản'].includes(e)) return 2;
+      return 3;
+    }
+
+    function saveEmotions() {
+      const val1 = e1.value;
+      const val2 = e2.value;
+      const logs = JSON.parse(localStorage.getItem('moods') || '[]');
+      logs.push({ date: new Date().toLocaleDateString('vi-VN'), e1: val1, e2: val2 });
+      localStorage.setItem('moods', JSON.stringify(logs));
+      drawChart();
+      alert('Đã lưu cảm xúc của bạn hôm nay ❤️');
+    }
+
+    function drawChart() {
+      const ctx = document.getElementById('moodChart');
+      const logs = JSON.parse(localStorage.getItem('moods') || '[]').slice(-7);
+      if (!logs.length) return;
+      const labels = logs.map(l => l.date);
+      const data = logs.map(l => (score(l.e1) + score(l.e2)) / 2);
+      new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [{ label: 'Mood', data, borderColor: '#f57c8a', fill: true, tension: 0.3 }] },
+        options: { scales: { y: { min: 0, max: 5 } } }
+      });
+    }
+
+    drawChart();
+
+    // Community
+    function addPost() {
+      const name = document.getElementById('nickname').value || 'Ẩn danh';
+      const text = document.getElementById('postText').value.trim();
+      if (!text) return alert('Hãy viết gì đó trước khi đăng nhé!');
+      const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+      const post = { id: Date.now(), name, text, date: new Date().toLocaleString('vi-VN'), likes: 0 };
+      posts.unshift(post);
+      localStorage.setItem('posts', JSON.stringify(posts));
+      document.getElementById('postText').value = '';
+      renderPosts();
+    }
+
+    function likePost(id) {
+      const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+      const idx = posts.findIndex(p => p.id === id);
+      if (idx >= 0) posts[idx].likes++;
+      localStorage.setItem('posts', JSON.stringify(posts));
+      renderPosts();
+    }
+
+    function renderPosts() {
+      const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+      const list = document.getElementById('postList');
+      list.innerHTML = posts.map(p => `
+        <div class="post">
+          <strong>${p.name}</strong> — <span style="font-size:12px">${p.date}</span>
+          <p>${p.text}</p>
+          <span class="like" onclick="likePost(${p.id})">❤️ ${p.likes}</span>
+        </div>
+      `).join('');
+    }
+
+    renderPosts();
+  </script>
+</body>
+</html>
